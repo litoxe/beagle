@@ -149,11 +149,12 @@ install.sh           curl | sh installer for GitHub release binaries
   falls back to anonymous and shows in `About`. With `--insecure` it gets its
   own `http.Client`, so the credentials never go out without TLS
   verification. The namespace view picks its columns from the values the
-  Lister returns (`namespaceColumns`). Docker Hub refuses anonymous users
-  pages past an offset (HTTP 403 on a later page): `each` returns
-  `truncated`, and lists come back with what was read and an error wrapping
-  `meta.ErrIncomplete`, which the namespace and tag views show as a warning
-  instead of failing.
+  Lister returns (`namespaceColumns`). In namespace views, `o` cycles
+  through the available name, pulls, stars and updated columns in that order.
+  Docker Hub refuses anonymous users pages past an offset (HTTP 403 on a
+  later page): `each` returns `truncated`, and lists come back with what was
+  read and an error wrapping `meta.ErrIncomplete`, which the namespace and
+  tag views show as a warning instead of failing.
 - GHCR: `cmd/beagle` gives ghcr.io a `ghcr.Client` (`newGitHub`), which is
   both the `meta.Provider` (PUSHED from the package versions) and a
   `meta.Lister`: the root view is then `newNamespaceView` (a `reposView` with

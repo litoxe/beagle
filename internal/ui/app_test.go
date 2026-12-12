@@ -537,6 +537,61 @@ func TestDockerHubNamespace(t *testing.T) {
 	h.expect("official", "repositories(library)[1]", "library/nginx")
 }
 
+func TestNamespaceRepositorySort(t *testing.T) {
+	expectOrder := func(h *harness, hint string, names ...string) {
+		h.t.Helper()
+		screen := h.expect(hint, append([]string{"sort: " + hint}, names...)...)
+		for i := 1; i < len(names); i++ {
+			if strings.Index(screen, names[i-1]) > strings.Index(screen, names[i]) {
+				h.t.Fatalf("expected %s before %s:\n%s", names[i-1], names[i], screen)
+			}
+		}
+	}
+
+	t.Run("Docker Hub", func(t *testing.T) {
+		r := ocitest.New()
+		manifest := ocispec.Manifest{MediaType: ocispec.MediaTypeImageManifest}
+		manifest.SchemaVersion = 2
+		for _, name := range []string{"demo/alpha", "demo/bravo", "demo/charlie"} {
+			r.PushManifest(name, "latest", ocispec.MediaTypeImageManifest, manifest)
+		}
+		hub := &ocitest.Hub{
+			Registry: r,
+			Pulls:    map[string]int64{"demo/alpha": 10, "demo/bravo": 20, "demo/charlie": 10},
+			Stars:    map[string]int{"demo/charlie": 5},
+			PushTimes: map[string]time.Time{
+				"demo/alpha:latest":   time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC),
+				"demo/bravo:latest":   time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC),
+				"demo/charlie:latest": time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC),
+			},
+		}
+		client := dockerhub.New(nil)
+		client.BaseURL = hub.Start(t)
+		h := newHarness(t, r, Options{Lister: client, Namespace: "demo"})
+		expectOrder(h, "[name]/pulls/stars/updated", "demo/alpha", "demo/bravo", "demo/charlie")
+		h.key("o")
+		expectOrder(h, "name/[pulls]/stars/updated", "demo/bravo", "demo/alpha", "demo/charlie")
+		h.key("ctrl+r")
+		expectOrder(h, "name/[pulls]/stars/updated", "demo/bravo", "demo/alpha", "demo/charlie")
+		h.key("o")
+		expectOrder(h, "name/pulls/[stars]/updated", "demo/charlie", "demo/alpha", "demo/bravo")
+		h.key("o")
+		expectOrder(h, "name/pulls/stars/[updated]", "demo/charlie", "demo/bravo", "demo/alpha")
+		h.key("o")
+		expectOrder(h, "[name]/pulls/stars/updated", "demo/alpha", "demo/bravo", "demo/charlie")
+	})
+
+	t.Run("GHCR", func(t *testing.T) {
+		r, client := ghcrRegistry(t)
+		h := newHarness(t, r, Options{Lister: client, Namespace: "acme"})
+		expectOrder(h, "[name]/updated", "acme/app", "acme/internal", "acme/tools/cli")
+		h.key("o")
+		expectOrder(h, "name/[updated]", "acme/tools/cli", "acme/app", "acme/internal")
+		h.key("o")
+		expectOrder(h, "[name]/updated", "acme/app", "acme/internal", "acme/tools/cli")
+	})
+}
+
 // TestDockerHubAnonymousLimit shows the pages Docker Hub gives anonymous
 // users and says why the rest is missing.
 func TestDockerHubAnonymousLimit(t *testing.T) {

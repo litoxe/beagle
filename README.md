@@ -532,6 +532,10 @@ for them.
 
 ### Keys
 
+In Docker Hub and GHCR namespace lists, `o` cycles through name, most pulls,
+most stars and last updated, as available. The header marks the current
+sort order in brackets.
+
 | Key              | Action                                              |
 | ---------------- | --------------------------------------------------- |
 | `enter`          | Open the selected item                              |
@@ -545,7 +549,7 @@ for them.
 | `c`              | Copy the reference to the clipboard (OSC 52)        |
 | `C`              | Pick a ready-made command (`docker pull`, `helm install`, `cosign verify`, …) and copy it |
 | `a`              | Show/hide `sha256-*` tags (hidden at first), or findings resolved by VEX |
-| `o`              | Sort tags: registry order / version / newest / name |
+| `o`              | Cycle tag or namespace repository sort order        |
 | `t`              | Show times as timestamps / age                      |
 | `←` `→` / `h` `l` | Scroll columns sideways when they do not fit       |
 | `/`              | Filter the current list                             |
